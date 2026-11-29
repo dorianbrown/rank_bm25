@@ -71,3 +71,39 @@ bm25.get_top_n(tokenized_query, corpus, n=1)
 # ['It is quite windy in London']
 ```
 And that's pretty much it!
+
+### Saving a tokenized corpus for later use
+
+The classes do not provide a built-in save/load format. For an offline workflow, one option is to save the tokenized corpus and configuration as JSON, then rebuild the index when loading it:
+
+```python
+import json
+from pathlib import Path
+import numpy as np
+from rank_bm25 import BM25Okapi
+
+corpus = ["hello there", "windy london", "python testing"]
+document_ids = ["doc-1", "doc-2", "doc-3"]
+tokens = [text.lower().split() for text in corpus]
+parameters = {"k1": 1.5, "b": 0.75, "epsilon": 0.25}
+original = BM25Okapi(tokens, **parameters)
+
+snapshot = {
+    "document_ids": document_ids,
+    "tokens": tokens,
+    "parameters": parameters,
+    "algorithm": "BM25Okapi",
+    "preprocessing": "lowercase-whitespace-v1",
+}
+path = Path("corpus_snapshot.json")
+path.write_text(json.dumps(snapshot), encoding="utf-8")
+
+loaded = json.loads(path.read_text(encoding="utf-8"))
+restored = BM25Okapi(loaded["tokens"], **loaded["parameters"])
+query = "windy London".lower().split()
+np.testing.assert_allclose(original.get_scores(query), restored.get_scores(query))
+print(loaded["document_ids"][int(np.argmax(restored.get_scores(query)))])
+# doc-2
+```
+
+This persists the inputs, not the computed index, so loading still performs indexing work. Keep document IDs in the same order as the tokenized documents. Record the package version, algorithm, parameters and preprocessing configuration with your application, and use the same query preprocessing when loading the snapshot. If original text is needed for display, persist it alongside the IDs as well. Avoid depending on private index attributes as a stable serialization format.
