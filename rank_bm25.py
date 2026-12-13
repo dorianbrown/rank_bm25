@@ -66,6 +66,14 @@ class BM25:
     def get_batch_scores(self, query, doc_ids):
         raise NotImplementedError()
 
+    def _length_norm(self, doc_len):
+        norm = 1 - self.b + self.b * doc_len / self.avgdl
+        if self.b == 1:
+            # Empty documents have zero term frequency. Avoid 0/0 while
+            # preserving each variant's baseline score for absent terms.
+            norm[doc_len == 0] = 1.0
+        return norm
+
     def get_top_n(self, query, documents, n=5):
 
         assert self.corpus_size == len(documents), "The documents given don't match the index corpus!"
@@ -114,10 +122,11 @@ class BM25Okapi(BM25):
         """
         score = np.zeros(self.corpus_size)
         doc_len = np.array(self.doc_len)
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(doc.get(q) or 0) for doc in self.doc_freqs])
             score += (self.idf.get(q) or 0) * (q_freq * (self.k1 + 1) /
-                                               (q_freq + self.k1 * (1 - self.b + self.b * doc_len / self.avgdl)))
+                                               (q_freq + self.k1 * length_norm))
         return score
 
     def get_batch_scores(self, query, doc_ids):
@@ -127,10 +136,11 @@ class BM25Okapi(BM25):
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
         doc_len = np.array(self.doc_len)[doc_ids]
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(self.doc_freqs[di].get(q) or 0) for di in doc_ids])
             score += (self.idf.get(q) or 0) * (q_freq * (self.k1 + 1) /
-                                               (q_freq + self.k1 * (1 - self.b + self.b * doc_len / self.avgdl)))
+                                               (q_freq + self.k1 * length_norm))
         return score.tolist()
 
 
@@ -150,9 +160,10 @@ class BM25L(BM25):
     def get_scores(self, query):
         score = np.zeros(self.corpus_size)
         doc_len = np.array(self.doc_len)
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(doc.get(q) or 0) for doc in self.doc_freqs])
-            ctd = q_freq / (1 - self.b + self.b * doc_len / self.avgdl)
+            ctd = q_freq / length_norm
             score += (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
                      (self.k1 + ctd + self.delta)
         return score
@@ -164,9 +175,10 @@ class BM25L(BM25):
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
         doc_len = np.array(self.doc_len)[doc_ids]
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(self.doc_freqs[di].get(q) or 0) for di in doc_ids])
-            ctd = q_freq / (1 - self.b + self.b * doc_len / self.avgdl)
+            ctd = q_freq / length_norm
             score += (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
                      (self.k1 + ctd + self.delta)
         return score.tolist()
@@ -188,10 +200,11 @@ class BM25Plus(BM25):
     def get_scores(self, query):
         score = np.zeros(self.corpus_size)
         doc_len = np.array(self.doc_len)
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(doc.get(q) or 0) for doc in self.doc_freqs])
             score += (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
-                                               (self.k1 * (1 - self.b + self.b * doc_len / self.avgdl) + q_freq))
+                                               (self.k1 * length_norm + q_freq))
         return score
 
     def get_batch_scores(self, query, doc_ids):
@@ -201,10 +214,11 @@ class BM25Plus(BM25):
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
         doc_len = np.array(self.doc_len)[doc_ids]
+        length_norm = self._length_norm(doc_len)
         for q in query:
             q_freq = np.array([(self.doc_freqs[di].get(q) or 0) for di in doc_ids])
             score += (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
-                                               (self.k1 * (1 - self.b + self.b * doc_len / self.avgdl) + q_freq))
+                                               (self.k1 * length_norm + q_freq))
         return score.tolist()
 
 
