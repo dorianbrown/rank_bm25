@@ -70,6 +70,9 @@ class BM25:
 
         assert self.corpus_size == len(documents), "The documents given don't match the index corpus!"
 
+        if n is not None and n < 0:
+            raise ValueError("n must be non-negative")
+
         scores = self.get_scores(query)
         top_n = np.argsort(scores)[::-1][:n]
         return [documents[i] for i in top_n]

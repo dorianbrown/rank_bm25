@@ -1,5 +1,6 @@
 import sys
 import os
+import pytest
 myPath = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, myPath + '/../')
 
@@ -37,3 +38,13 @@ def test_tokenizer():
     assert bm25.corpus_size == 3
     assert bm25.avgdl == 5
     assert bm25.doc_len == [4, 6, 5]
+
+
+def test_get_top_n_limits():
+    query = ["London"]
+    for alg in algs:
+        with pytest.raises(ValueError, match="non-negative"):
+            alg.get_top_n(query, corpus, n=-1)
+        assert alg.get_top_n(query, corpus, n=0) == []
+        assert alg.get_top_n(query, corpus, n=1) == [corpus[1]]
+        assert len(alg.get_top_n(query, corpus, n=10)) == len(corpus)
