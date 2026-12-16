@@ -61,12 +61,30 @@ class BM25:
         raise NotImplementedError()
 
     def get_scores(self, query):
+        """
+        Calculate BM25 scores for every document in the corpus.
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
+        """
         raise NotImplementedError()
 
     def get_batch_scores(self, query, doc_ids):
+        """
+        Calculate BM25 scores for the subset of documents in ``doc_ids``.
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
+        """
         raise NotImplementedError()
 
     def get_top_n(self, query, documents, n=5):
+        """
+        Return the top ``n`` documents ranked by BM25 score for ``query``.
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
+        """
 
         assert self.corpus_size == len(documents), "The documents given don't match the index corpus!"
 
@@ -109,6 +127,10 @@ class BM25Okapi(BM25):
         The ATIRE BM25 variant uses an idf function which uses a log(idf) score. To prevent negative idf scores,
         this algorithm also adds a floor to the idf value of epsilon.
         See [Trotman, A., X. Jia, M. Crane, Towards an Efficient and Effective Search Engine] for more info
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
+
         :param query:
         :return:
         """
@@ -123,6 +145,9 @@ class BM25Okapi(BM25):
     def get_batch_scores(self, query, doc_ids):
         """
         Calculate bm25 scores between query and subset of all docs
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
         """
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
@@ -160,6 +185,9 @@ class BM25L(BM25):
     def get_batch_scores(self, query, doc_ids):
         """
         Calculate bm25 scores between query and subset of all docs
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
         """
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
@@ -197,6 +225,9 @@ class BM25Plus(BM25):
     def get_batch_scores(self, query, doc_ids):
         """
         Calculate bm25 scores between query and subset of all docs
+
+        Repeated tokens in ``query`` are accumulated once per occurrence. Pass
+        ``list(dict.fromkeys(query))`` or ``set(query)`` to score unique terms.
         """
         assert all(di < len(self.doc_freqs) for di in doc_ids)
         score = np.zeros(len(doc_ids))
