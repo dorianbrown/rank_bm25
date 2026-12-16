@@ -65,6 +65,8 @@ doc_scores = bm25.get_scores(tokenized_query)
 ```
 Good to note that we also need to tokenize our query, and apply the same preprocessing steps we did to the documents in order to have an apples-to-apples comparison
 
+Note that `get_scores`, `get_batch_scores`, and `get_top_n` iterate over `tokenized_query` without deduplication, so repeated query tokens are scored once per occurrence. To score each unique query term only once, deduplicate the query before calling these methods using `list(dict.fromkeys(tokenized_query))` (which preserves token order for reproducible floating-point summation) or `set(tokenized_query)`.
+
 Instead of getting the document scores, you can also just retrieve the best documents with
 ```python
 bm25.get_top_n(tokenized_query, corpus, n=1)
