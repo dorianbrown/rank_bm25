@@ -153,8 +153,11 @@ class BM25L(BM25):
         for q in query:
             q_freq = np.array([(doc.get(q) or 0) for doc in self.doc_freqs])
             ctd = q_freq / (1 - self.b + self.b * doc_len / self.avgdl)
-            score += (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
+            # delta is a lower bound for documents containing the term; a
+            # document without it must score 0 for this term, not delta's share
+            term_score = (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
                      (self.k1 + ctd + self.delta)
+            score += np.where(q_freq > 0, term_score, 0.0)
         return score
 
     def get_batch_scores(self, query, doc_ids):
@@ -167,8 +170,11 @@ class BM25L(BM25):
         for q in query:
             q_freq = np.array([(self.doc_freqs[di].get(q) or 0) for di in doc_ids])
             ctd = q_freq / (1 - self.b + self.b * doc_len / self.avgdl)
-            score += (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
+            # delta is a lower bound for documents containing the term; a
+            # document without it must score 0 for this term, not delta's share
+            term_score = (self.idf.get(q) or 0) * (self.k1 + 1) * (ctd + self.delta) / \
                      (self.k1 + ctd + self.delta)
+            score += np.where(q_freq > 0, term_score, 0.0)
         return score.tolist()
 
 
@@ -190,8 +196,10 @@ class BM25Plus(BM25):
         doc_len = np.array(self.doc_len)
         for q in query:
             q_freq = np.array([(doc.get(q) or 0) for doc in self.doc_freqs])
-            score += (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
+            # as in BM25L, delta only applies to documents containing the term
+            term_score = (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
                                                (self.k1 * (1 - self.b + self.b * doc_len / self.avgdl) + q_freq))
+            score += np.where(q_freq > 0, term_score, 0.0)
         return score
 
     def get_batch_scores(self, query, doc_ids):
@@ -203,8 +211,10 @@ class BM25Plus(BM25):
         doc_len = np.array(self.doc_len)[doc_ids]
         for q in query:
             q_freq = np.array([(self.doc_freqs[di].get(q) or 0) for di in doc_ids])
-            score += (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
+            # as in BM25L, delta only applies to documents containing the term
+            term_score = (self.idf.get(q) or 0) * (self.delta + (q_freq * (self.k1 + 1)) /
                                                (self.k1 * (1 - self.b + self.b * doc_len / self.avgdl) + q_freq))
+            score += np.where(q_freq > 0, term_score, 0.0)
         return score.tolist()
 
 

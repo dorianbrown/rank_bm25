@@ -37,3 +37,16 @@ def test_tokenizer():
     assert bm25.corpus_size == 3
     assert bm25.avgdl == 5
     assert bm25.doc_len == [4, 6, 5]
+
+
+def test_delta_variants_score_absent_terms_zero():
+    # BM25L/BM25Plus delta is a lower bound for documents containing the
+    # query term; documents without it must not receive a positive score.
+    corpus = [["cat", "sat"], ["dog", "ran", "fast"], ["bird"]]
+    for alg in (BM25L(corpus), BM25Plus(corpus)):
+        scores = alg.get_scores(["cat"])
+        assert scores[0] > 0
+        assert scores[1] == 0
+        assert scores[2] == 0
+        batch = alg.get_batch_scores(["cat"], [1, 2])
+        assert batch == [0.0, 0.0]
