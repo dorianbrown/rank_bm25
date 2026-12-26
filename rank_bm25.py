@@ -68,7 +68,8 @@ class BM25:
 
     def get_top_n(self, query, documents, n=5):
 
-        assert self.corpus_size == len(documents), "The documents given don't match the index corpus!"
+        if self.corpus_size != len(documents):
+            raise ValueError("The documents given don't match the index corpus!")
 
         scores = self.get_scores(query)
         top_n = np.argsort(scores)[::-1][:n]
