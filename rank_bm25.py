@@ -31,14 +31,21 @@ class BM25:
         nd = {}  # word -> number of documents with word
         num_doc = 0
         for document in corpus:
-            self.doc_len.append(len(document))
-            num_doc += len(document)
+            try:
+                length = len(document)
+            except TypeError:
+                length = None
 
             frequencies = {}
             for word in document:
                 if word not in frequencies:
                     frequencies[word] = 0
                 frequencies[word] += 1
+            if length is None:
+                # A one-shot iterator has already been consumed.
+                length = sum(frequencies.values())
+            self.doc_len.append(length)
+            num_doc += length
             self.doc_freqs.append(frequencies)
 
             for word, freq in frequencies.items():
